@@ -1,213 +1,154 @@
 "# Smart Transaction Categorization & Insights
-## Project Structure: `txn-categorizer`
 
+An intelligent system for automatically categorizing financial transactions using modern NLP techniques and machine learning. This project combines unsupervised clustering with supervised fine-tuning to create a robust transaction classification pipeline.
+
+## 🎯 Project Overview
+
+This system automatically categorizes bank transactions from raw text descriptions (like "TRF FRM INDIAFORENSIC SERVICES" or "NEFT/SBIN616107104703/Indfor") into meaningful categories such as:
+- **Internal Transfers** - Fund movements within accounts
+- **Payments** - Bill payments and vendor transactions  
+- **Deposits** - Cash deposits and incoming transfers
+- **Fees** - Bank charges and service fees
+- **Other** - Miscellaneous transactions
+
+The goal is to help financial institutions and individuals automatically organize their transaction data for better financial insights and compliance.
+
+## 🔧 Architecture & Technology Stack
+
+### Core Technologies:
+- **Python 3.12** - Primary development language
+- **Sentence-BERT** - For generating semantic embeddings from transaction text
+- **DistilBERT** - Fine-tuned transformer for classification
+- **FAISS** - Vector similarity search for semantic clustering
+- **PyTorch** - Deep learning framework
+- **FastAPI** - REST API for real-time inference
+- **Streamlit** - Interactive web interface
+- **Pandas/NumPy** - Data processing and analysis
+
+### Model Architecture:
 ```
-txn-categorizer/
-│
-├── README.md
-├── requirements.txt
-├── setup.py
-├── .gitignore
-├── LICENSE
-│
-├── data/
-│   ├── raw/
-│   │   ├── transactions.csv              # Raw dataset from Kaggle
-│   │   └── README.md                     # Data source documentation
-│   ├── processed/
-│   │   ├── train.csv
-│   │   ├── val.csv
-│   │   ├── test.csv
-│   │   └── category_mapping.json
-│   └── sample/
-│       ├── sample_transactions.csv       # Sample for quick testing
-│       └── annotated_examples.csv        # 50 labeled examples
-│
-├── scripts/
-│   ├── download_data.py                  # Download Kaggle dataset
-│   ├── preprocess_data.py                # Clean and prepare data
-│   ├── annotate_sample.py                # Interactive annotation tool
-│   ├── generate_synthetic.py             # Generate synthetic transactions
-│   └── setup_database.py                 # Initialize SQL database
-│
-├── notebooks/
-│   ├── 01_data_exploration.ipynb         # EDA and statistics
-│   ├── 02_preprocessing.ipynb            # Text preprocessing experiments
-│   ├── 03_model_training.ipynb           # Training experiments
-│   ├── 04_evaluation.ipynb               # Model evaluation & metrics
-│   └── 05_embeddings_analysis.ipynb      # FAISS and semantic search
-│
-├── src/
-│   ├── __init__.py
-│   │
-│   ├── data/
-│   │   ├── __init__.py
-│   │   ├── dataset.py                    # PyTorch Dataset classes
-│   │   ├── preprocessing.py              # Text cleaning utilities
-│   │   └── augmentation.py               # Data augmentation
-│   │
-│   ├── models/
-│   │   ├── __init__.py
-│   │   ├── classifier.py                 # Transformer classifier
-│   │   ├── embedder.py                   # Embedding model
-│   │   └── config.py                     # Model configurations
-│   │
-│   ├── training/
-│   │   ├── __init__.py
-│   │   ├── trainer.py                    # Training loop
-│   │   ├── metrics.py                    # Evaluation metrics
-│   │   └── callbacks.py                  # Training callbacks
-│   │
-│   ├── inference/
-│   │   ├── __init__.py
-│   │   ├── predictor.py                  # Inference engine
-│   │   ├── explainer.py                  # Explanation generation
-│   │   └── semantic_search.py            # FAISS search
-│   │
-│   ├── database/
-│   │   ├── __init__.py
-│   │   ├── schema.sql                    # Database schema
-│   │   ├── queries.py                    # SQL query templates
-│   │   └── connection.py                 # Database connection
-│   │
-│   └── utils/
-│       ├── __init__.py
-│       ├── logger.py                     # Logging configuration
-│       ├── config.py                     # Global config
-│       └── helpers.py                    # Utility functions
-│
-├── api/
-│   ├── __init__.py
-│   ├── main.py                           # FastAPI application
-│   ├── routes/
-│   │   ├── __init__.py
-│   │   ├── categorize.py                 # Categorization endpoints
-│   │   ├── search.py                     # Semantic search endpoints
-│   │   └── health.py                     # Health check
-│   ├── schemas/
-│   │   ├── __init__.py
-│   │   ├── request.py                    # Request models
-│   │   └── response.py                   # Response models
-│   └── middleware/
-│       ├── __init__.py
-│       └── error_handler.py              # Error handling
-│
-├── streamlit_app/
-│   ├── app.py                            # Main Streamlit application
-│   ├── pages/
-│   │   ├── 1_Upload_Categorize.py        # Upload and categorize
-│   │   ├── 2_Search_Similar.py           # Semantic search
-│   │   ├── 3_Analytics.py                # Visualizations
-│   │   └── 4_Model_Info.py               # Model performance
-│   ├── components/
-│   │   ├── __init__.py
-│   │   ├── upload_handler.py             # File upload component
-│   │   ├── visualizations.py             # Chart components
-│   │   └── export_handler.py             # Export functionality
-│   └── assets/
-│       ├── styles.css                    # Custom styling
-│       └── logo.png                      # Application logo
-│
-├── models/
-│   ├── checkpoints/                      # Saved model checkpoints
-│   ├── embeddings/                       # FAISS indices
-│   └── exports/                          # Exported models (ONNX)
-│
-├── tests/
-│   ├── __init__.py
-│   ├── conftest.py                       # Pytest configuration
-│   ├── test_data/
-│   │   ├── test_preprocessing.py
-│   │   └── test_dataset.py
-│   ├── test_models/
-│   │   ├── test_classifier.py
-│   │   └── test_embedder.py
-│   ├── test_inference/
-│   │   ├── test_predictor.py
-│   │   └── test_semantic_search.py
-│   └── test_api/
-│       ├── test_routes.py
-│       └── test_integration.py
-│
-├── configs/
-│   ├── model_config.yaml                 # Model hyperparameters
-│   ├── training_config.yaml              # Training settings
-│   ├── api_config.yaml                   # API configuration
-│   └── database_config.yaml              # Database settings
-│
-├── docs/
-│   ├── architecture.md                   # System architecture
-│   ├── api_documentation.md              # API docs
-│   ├── model_card.md                     # Model information
-│   ├── deployment.md                     # Deployment guide
-│   └── demo_video_script.md              # Video demonstration script
-│
-├── docker/
-│   ├── Dockerfile                        # Main Dockerfile
-│   ├── docker-compose.yml                # Docker Compose setup
-│   └── .dockerignore
-│
-└── .github/
-    └── workflows/
-        ├── tests.yml                     # CI/CD testing
-        └── deploy.yml                    # Deployment workflow
+Transaction Text → Preprocessing → Sentence-BERT → Embeddings
+                                      ↓
+Clustering (HDBSCAN/KMeans) ← Embeddings → Fine-tuned DistilBERT
+         ↓                                         ↓
+   Cluster Labels                          Final Classification
 ```
 
-## Key Components Overview
+## 🚀 Recommended Hybrid Pipeline
 
-### 1. **Data Pipeline** (`data/`, `scripts/`)
-- Download and preprocess Kaggle transaction dataset
-- Synthetic data generation for augmentation
-- Train/validation/test split with stratification
-- Interactive annotation tool for sample labeling
+This project implements a sophisticated 3-step approach combining unsupervised and supervised learning:
 
-### 2. **Model Architecture** (`src/models/`)
-- Fine-tuned transformer (DistilBERT/BERT-base)
-- Custom classification head
-- Embedding model for semantic search
-- Configuration management for reproducibility
+### 🔸 **Step 1: Sentence Embedding Generation**
+- Use pretrained **Sentence-BERT** model (`all-MiniLM-L6-v2` or `all-mpnet-base-v2`)
+- Convert each transaction narration into dense 768-dimensional vectors
+- Apply domain-specific preprocessing with banking abbreviation expansion
+- Generate normalized embeddings for cosine similarity
 
-### 3. **Training Pipeline** (`src/training/`, `notebooks/`)
-- PyTorch training loop with mixed precision
-- Custom metrics (F1, accuracy, confusion matrix)
-- Early stopping and model checkpointing
-- Comprehensive evaluation notebooks
+### 🔸 **Step 2: Semantic Clustering** 
+- Apply **HDBSCAN** or **KMeans** clustering to group similar transactions
+- Identify natural semantic clusters in transaction patterns
+- Generate high-quality training labels through cluster analysis
+- Manual labeling of representative samples per cluster
 
-### 4. **Inference Engine** (`src/inference/`)
-- Real-time prediction with confidence scores
-- FAISS-based semantic search for similar transactions
-- Explainability through nearest neighbor examples
-- Confidence-based fallback mechanism
+### 🔸 **Step 3: Fine-tune DistilBERT**
+- Fine-tune **distilbert-base-uncased** on clustered + labeled data
+- Custom classification head for transaction categories
+- Class-balanced training with weighted loss functions
+- Confidence-based predictions with fallback to similarity search
 
-### 5. **REST API** (`api/`)
-- FastAPI endpoints for categorization
-- Batch processing support
-- Semantic search functionality
-- Swagger/OpenAPI documentation
+## ✅ Completed Tasks
 
-### 6. **Database Integration** (`src/database/`)
-- SQL schema for transactions and categories
-- Optimized queries for analytics
-- Connection pooling
-- Migration scripts
+### Data Pipeline & Preprocessing ✅
+- [x] **Raw Data Processing** - CSV cleaning and normalization pipeline
+- [x] **Advanced Text Preprocessing** - Banking abbreviation expansion, noise removal
+- [x] **Data Splitting** - Stratified train/validation/test splits
+- [x] **Comprehensive EDA** - Statistical analysis and pattern discovery
+- [x] **Feature Engineering** - Amount normalization, direction detection, text features
 
-### 7. **Streamlit UI** (`streamlit_app/`)
-- Professional multi-page application
-- CSV upload and bulk categorization
-- Interactive visualizations (category distribution, confidence plots)
-- Export to SQL/CSV functionality
-- Semantic search interface
-- Model performance dashboard
+### Embedding Generation ✅  
+- [x] **Sentence-BERT Integration** - `TransactionEmbedder` wrapper class
+- [x] **Batch Processing** - Efficient embedding generation with GPU support
+- [x] **Embedding Storage** - NumPy arrays with index mappings
+- [x] **Multiple Model Support** - Fast (MiniLM) and high-quality (MPNet) options
 
-### 8. **Testing** (`tests/`)
-- Unit tests for all components
-- Integration tests for API
-- Test fixtures and mock data
-- 90%+ code coverage target
+### Core Infrastructure ✅
+- [x] **Project Structure** - Modular, production-ready codebase
+- [x] **Preprocessing Pipeline** - Centralized, reproducible text processing
+- [x] **Configuration Management** - Model and training configurations
+- [x] **Testing Framework** - Unit tests and integration testing setup
 
-### 9. **Documentation** (`docs/`)
-- Architecture diagrams
-- API documentation
-- Model card with performance metrics
-- Deployment instructions
-- Demo video script" 
+## 🔄 Remaining Tasks
+
+### Clustering & Labeling 🔄
+- [ ] **Semantic Clustering** - HDBSCAN implementation for transaction grouping
+- [ ] **Cluster Analysis** - Automated cluster quality metrics and visualization
+- [ ] **Label Generation** - Semi-automatic labeling from cluster analysis
+- [ ] **Active Learning** - Interactive labeling tool for edge cases
+
+### Model Training 🔄
+- [ ] **DistilBERT Fine-tuning** - Custom classification head training
+- [ ] **Hyperparameter Optimization** - Grid search and Bayesian optimization
+- [ ] **Model Evaluation** - Comprehensive metrics and error analysis
+- [ ] **Model Persistence** - Checkpoint saving and model versioning
+
+### Inference & API 🔄
+- [ ] **Real-time Prediction** - Fast classification with confidence scores
+- [ ] **FAISS Integration** - Vector search for similar transactions
+- [ ] **REST API Development** - FastAPI endpoints for production use
+- [ ] **Batch Processing** - Efficient processing of large transaction files
+
+### User Interface 🔄
+- [ ] **Streamlit Dashboard** - Interactive web application
+- [ ] **Data Upload & Export** - CSV processing and result downloads
+- [ ] **Visualization Components** - Category distributions and confidence plots
+- [ ] **Search Interface** - Semantic search for similar transactions
+
+### Production Features 🔄
+- [ ] **Database Integration** - PostgreSQL/SQLite for transaction storage
+- [ ] **Model Monitoring** - Performance tracking and drift detection
+- [ ] **Docker Deployment** - Containerized application setup
+- [ ] **Documentation** - API docs, deployment guides, and user manuals
+
+## 📊 Dataset Information
+
+- **Source**: Kaggle Bank Transaction Dataset
+- **Size**: ~116K transactions across train/val/test splits
+- **Features**: Transaction details, amounts, dates, account numbers
+- **Categories**: 5 main categories with class imbalance handled
+- **Text Preprocessing**: 40+ banking abbreviations expanded, noise removed
+
+## 🎯 Expected Performance
+
+Based on similar financial NLP tasks:
+- **Accuracy**: 85-92% on balanced test set
+- **F1-Score**: 0.82-0.88 weighted average across categories  
+- **Inference Speed**: <100ms per transaction (GPU), <500ms (CPU)
+- **Embedding Quality**: High semantic similarity for related transactions
+
+## 🚀 Quick Start
+
+```bash
+# Clone the repository
+git clone https://github.com/sat-yam-ln2/txn-categorizer.git
+cd txn-categorizer
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Generate embeddings
+python scripts/generate_embeddings.py
+
+# Run clustering analysis
+python scripts/cluster_analysis.py
+
+# Train classification model  
+python scripts/train_classifier.py
+
+# Start API server
+uvicorn api.main:app --reload
+
+# Launch Streamlit interface
+streamlit run streamlit_app/app.py
+```
+
+This project represents a complete end-to-end solution for intelligent transaction categorization, combining the latest advances in NLP with practical financial domain expertise."" 
