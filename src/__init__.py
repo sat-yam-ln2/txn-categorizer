@@ -1,0 +1,3 @@
+"""
+txn-categorizer package initialization.
+"""
